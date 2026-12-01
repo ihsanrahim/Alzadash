@@ -69,6 +69,7 @@
         <activity android:name=".phone.ParkingActivity" android:label="Parking" android:exported="false" />
         <activity android:name=".phone.NotesActivity" android:label="Notes &amp; tasks" />
         <activity android:name=".phone.ShortcutsActivity" android:label="Shortcuts" />
+        <activity android:name=".phone.WelcomeActivity" android:label="Welcome sound" />
         <receiver android:name=".core.Parking$Reminder" android:exported="false" />
         <activity
             android:name=".mirror.MirrorStartActivity"

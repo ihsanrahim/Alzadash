@@ -138,6 +138,24 @@ https://example.org/tv1/index.m3u8
         assertEquals(null, Parking.spot(ctx))
     }
 
+    @Test fun welcomeModesAndGreeting() {
+        val ctx = org.robolectric.RuntimeEnvironment.getApplication()
+        Welcome.setMode(ctx, "Custom")
+        assertEquals("Custom", Welcome.mode(ctx))
+        // The old ⚙ switch still turns the sound off.
+        Features.set(ctx, Feature.WELCOME, false)
+        assertEquals("Off", Welcome.mode(ctx))
+        Welcome.setMode(ctx, "Chime")
+        assertEquals("Chime", Welcome.mode(ctx))
+        assertTrue(Features.on(ctx, Feature.WELCOME))
+        Welcome.setName(ctx, " Ihsan ")
+        val cal = java.util.Calendar.getInstance().apply { set(java.util.Calendar.HOUR_OF_DAY, 8) }
+        val g = Welcome.greeting(ctx, cal)
+        assertTrue(g, g.startsWith("Assalamualaikum, Ihsan. Good morning."))
+        assertTrue(g, g.endsWith("Drive safely."))
+        assertTrue(Welcome.DUA_AR.startsWith("سُبْحَانَ"))
+    }
+
     @Test fun newWidgetsStayHiddenForSavedLayouts() {
         val ctx = org.robolectric.RuntimeEnvironment.getApplication()
         DashLayout.reset(ctx)

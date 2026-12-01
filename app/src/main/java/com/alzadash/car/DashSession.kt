@@ -26,7 +26,8 @@ class DashSession : Session() {
         surface = s
         TripTracker.start(carContext)
         attachCarSpeed()
-        if (Prefs(carContext).welcomeSound) Chime.play(com.alzadash.core.Look.tone(carContext))
+        // 4.20: chime or own sound, travel dua (shown on the car screen), spoken greeting.
+        com.alzadash.core.Welcome.run(carContext, showText = { t -> DashboardView.showBanner(t) })
 
         lifecycle.addObserver(object : DefaultLifecycleObserver {
             override fun onDestroy(owner: LifecycleOwner) {

@@ -260,7 +260,34 @@ class DashboardView(context: Context) : View(context) {
     override fun onDraw(canvas: Canvas) {
         drawContent(canvas)
         val full = RectF(if (visibleArea.isEmpty) Rect(0, 0, width, height) else visibleArea)
+        banner?.let { drawBanner(canvas, panel ?: full, it) }
         menu.draw(canvas, panel ?: full)
+    }
+
+    /** First line Arabic, then the reading, then the meaning, in a card along the bottom. */
+    private fun drawBanner(c: Canvas, area: RectF, text: String) {
+        val lines = text.split('\n')
+        val u = min(area.width() / 26f, area.height() / 14f)
+        val pad = u * 0.7f
+        val maxW = area.width() - u * 2f - pad * 2
+        val box = RectF(area.left + u, area.bottom - u * 6.4f, area.right - u, area.bottom - u * 0.5f)
+        val bg = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.argb(235, 10, 14, 20) }
+        c.drawRoundRect(box, u * 0.5f, u * 0.5f, bg)
+        val ar = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE; textSize = u * 1.2f }
+        val first = lines.getOrNull(0).orEmpty()
+        while (ar.measureText(first) > maxW && ar.textSize > u * 0.5f) ar.textSize *= 0.92f
+        c.drawText(first, box.centerX() - ar.measureText(first) / 2, box.top + pad + ar.textSize, ar)
+        var y = box.top + pad + ar.textSize + u * 0.9f
+        val lat = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = ACCENT; textSize = u * 0.6f; textSkewX = -0.15f }
+        val second = ellipsize(lines.getOrNull(1).orEmpty(), lat, maxW)
+        c.drawText(second, box.centerX() - lat.measureText(second) / 2, y, lat)
+        y += u * 0.85f
+        val en = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = DIM; textSize = u * 0.52f }
+        for (l in wrap(lines.getOrNull(2).orEmpty(), en, maxW).take(2)) {
+            c.drawText(l, box.centerX() - en.measureText(l) / 2, y, en)
+            y += u * 0.7f
+        }
+        postInvalidateDelayed(500)
     }
 
     /** Opens what a car-menu item points to (4.17). */
@@ -1298,6 +1325,15 @@ class DashboardView(context: Context) : View(context) {
             live.keys.toList().forEach { it.postInvalidate() }
         }
         private val live = WeakHashMap<DashboardView, Unit>()
+
+        /** Text shown in a card along the bottom (the travel dua while the welcome plays), or null. */
+        @Volatile var banner: String? = null
+            private set
+
+        fun showBanner(text: String?) {
+            banner = text
+            live.keys.toList().forEach { it.postInvalidate() }
+        }
 
         /** True while the car menu is open (4.17). */
         var menuOpen = false

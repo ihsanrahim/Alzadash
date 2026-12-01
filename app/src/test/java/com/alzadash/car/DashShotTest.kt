@@ -134,6 +134,14 @@ class DashShotTest {
         DashboardView.openPage(null)
     }
 
+    @Test fun duaBanner() {
+        val w = com.alzadash.core.Welcome
+        DashboardView.showBanner("${w.DUA_AR}\n${w.DUA_LATIN}\n${w.DUA_EN}")
+        shot("welcome_dua", 0)
+        DashboardView.showBanner(null)
+        assertEquals(null, DashboardView.banner)
+    }
+
     @Test fun turningWrapsRound() {
         DashLayout.addPage(ctx)
         DashLayout.addPage(ctx)

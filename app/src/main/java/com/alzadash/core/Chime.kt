@@ -13,8 +13,14 @@ import kotlin.math.sin
 object Chime {
     private const val RATE = 44100
 
-    fun play(tone: String = "Chime", onDone: () -> Unit = {}) {
+    fun play(tone: String = "Chime", volume: Float = 1f, onDone: () -> Unit = {}) {
         thread(name = "welcome-chime") {
+            try { playBlocking(tone, volume) } finally { onDone() }
+        }
+    }
+
+    /** Plays [tone] at [volume] (0–1) and returns when it has finished. */
+    fun playBlocking(tone: String = "Chime", volume: Float = 1f) {
             try {
                 // Each tone: its notes, the gap between them and how long each rings.
                 val (notes, gap, ringSec) = when (tone) {
@@ -53,13 +59,11 @@ object Chime {
                     .setBufferSizeInBytes(pcm.size * 2)
                     .build()
                 track.write(pcm, 0, pcm.size)
+                track.setVolume(volume.coerceIn(0f, 1f))
                 track.play()
                 Thread.sleep(pcm.size * 1000L / RATE + 100)
                 track.release()
             } catch (_: Exception) {
-            } finally {
-                onDone()
             }
-        }
     }
 }

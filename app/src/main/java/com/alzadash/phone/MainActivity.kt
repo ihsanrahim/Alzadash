@@ -58,6 +58,23 @@ class MainActivity : AppCompatActivity() {
             setTextColor(android.graphics.Color.WHITE)
             setPadding(dp(4), 0, dp(4), dp(4))
         })
+        // 4.20: greeting card, live car screen and a grid of every car feature.
+        hero = TextView(this).apply {
+            textSize = 15f
+            setTextColor(android.graphics.Color.WHITE)
+            setPadding(dp(16), dp(14), dp(16), dp(14))
+            background = android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
+                intArrayOf(android.graphics.Color.parseColor("#7A4A12"), android.graphics.Color.parseColor("#2A1A08"))).apply { cornerRadius = dp(18).toFloat() }
+        }
+        col.addView(hero, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { setMargins(0, dp(4), 0, dp(8)) })
+        col.addView(heading("CAR SCREEN PREVIEW"))
+        col.addView(CarPreviewView(this).apply {
+            setOnClickListener { startActivity(Intent(this@MainActivity, LayoutEditorActivity::class.java)) }
+            contentDescription = "Car screen preview. Tap to edit widgets."
+        }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(200)))
+        col.addView(note("Live: the same home page Android Auto shows, with your data. Tap it to edit widgets."))
+        col.addView(featureGrid())
+
         // What still needs doing, with the fix next to it. Hidden once everything is set up.
         setupStatus = note("")
         col.addView(setupStatus)
@@ -98,8 +115,7 @@ class MainActivity : AppCompatActivity() {
             ))
             // Car settings: welcome tone, size of the car screen's buttons, card beside the map.
             it.addView(buttonRow(
-                smallButton("Welcome sound") { pick("Welcome sound", com.alzadash.core.Look.TONES, com.alzadash.core.Look.tone(this)) { v ->
-                    com.alzadash.core.Look.setTone(this, v); Chime.play(v) } },
+                smallButton("Welcome sound") { startActivity(Intent(this, WelcomeActivity::class.java)) },
                 smallButton("Button size") {
                     val sizes = listOf("70%", "85%", "100%", "120%", "150%")
                     val cur = "${(com.alzadash.core.Look.buttonScale(this) * 100).toInt()}%"
@@ -281,6 +297,55 @@ class MainActivity : AppCompatActivity() {
     /**
      * A heading that folds its section away when tapped; whether each is open is remembered.
      */
+    private lateinit var hero: TextView
+
+    private fun updateHero() {
+        val name = com.alzadash.core.Welcome.name(this)
+        val (lat, lng) = com.alzadash.core.TripTracker.position(this)
+        val next = com.alzadash.core.Prayer.next(lat, lng)
+        val at = java.text.SimpleDateFormat("h:mm a", java.util.Locale.US).format(java.util.Date(next.atMillis))
+        val pages = com.alzadash.core.DashLayout.pageCount(this)
+        hero.text = (if (name.isBlank()) "Welcome back" else "Welcome back, $name") +
+            "\n${next.name} at $at  ·  ${com.alzadash.core.Hijri.today()}" +
+            "\nCar screen: $pages home page${if (pages > 1) "s" else ""} · ${com.alzadash.core.Look.cardStyle(this)} style"
+    }
+
+    /** Big tiles for every car feature, four to a row. */
+    private fun featureGrid(): android.view.View {
+        val tiles = listOf(
+            Triple("Edit widgets", com.alzadash.R.drawable.ic_custom, LayoutEditorActivity::class.java),
+            Triple("Car menu", com.alzadash.R.drawable.ic_menu, CarMenuActivity::class.java),
+            Triple("Welcome", com.alzadash.R.drawable.ic_note, WelcomeActivity::class.java),
+            Triple("Parking", com.alzadash.R.drawable.ic_parking, ParkingActivity::class.java),
+            Triple("Notes & tasks", com.alzadash.R.drawable.ic_notes, NotesActivity::class.java),
+            Triple("Shortcuts", com.alzadash.R.drawable.ic_star, ShortcutsActivity::class.java),
+            Triple("Radio", com.alzadash.R.drawable.ic_radio, StationsActivity::class.java),
+            Triple("All apps", com.alzadash.R.drawable.ic_apps, AppsActivity::class.java),
+        )
+        val grid = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(0, dp(4), 0, dp(8)) }
+        tiles.chunked(4).forEach { row ->
+            val r = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+            row.forEach { (label, icon, cls) ->
+                r.addView(TextView(this).apply {
+                    text = label
+                    textSize = 12f
+                    gravity = android.view.Gravity.CENTER
+                    setTextColor(android.graphics.Color.WHITE)
+                    val d = getDrawable(icon)?.mutate()?.apply { setTint(getColor(com.alzadash.R.color.accent)); setBounds(0, 0, dp(30), dp(30)) }
+                    setCompoundDrawables(null, d, null, null)
+                    compoundDrawablePadding = dp(6)
+                    setPadding(dp(4), dp(12), dp(4), dp(10))
+                    background = android.graphics.drawable.GradientDrawable().apply {
+                        setColor(android.graphics.Color.parseColor("#1A1F27")); cornerRadius = dp(14).toFloat()
+                    }
+                    setOnClickListener { startActivity(Intent(this@MainActivity, cls)) }
+                }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { setMargins(dp(4), dp(4), dp(4), dp(4)) })
+            }
+            grid.addView(r)
+        }
+        return grid
+    }
+
     private fun section(parent: LinearLayout, title: String, openByDefault: Boolean, fill: (LinearLayout) -> Unit) {
         val key = "section_$title"
         val sp = getSharedPreferences("alzadash", MODE_PRIVATE)
@@ -307,6 +372,7 @@ class MainActivity : AppCompatActivity() {
         super.onResume()
         settingsBoxes.forEach { (f, box) -> box.isChecked = Features.on(this, f) }
         updateSetup()
+        updateHero()
     }
 
     /** Lists only what isn't set up yet, each with its fix button. */

@@ -27,6 +27,12 @@ A custom Android Auto dashboard for the Perodua Alza AV 2022 (factory player wit
   directions back. Custom page: one full car page of weather, calendar, sports tables, rain radar, or nearby EV
   chargers (OpenStreetMap) that hand the route to Maps or Waze. Shortcuts: a widget of your sites with one-tap
   Netflix, Disney+, Prime Video and RTM Klik. Notes & tasks: written on the phone, ticked on the car.
+- **Welcome** (4.20): Off, a chime or your own sound file, at your volume; then the travel dua (Az-Zukhruf
+  43:13–14) shown on the car screen, heard only if you choose a recitation file; then an optional spoken greeting
+  with the next prayer. Music pauses and resumes after. Phone app → Welcome.
+
+The phone app opens on a greeting card, a live preview of the car screen (tap it to edit widgets), and tiles for
+every car feature.
 
 Voice commands: "play radio", "play <station name>", "stop radio", "navigate to <place>" (add "with Waze" for Waze), "go home", "open Waze", "open Maps", "video", "dashboard", "reset trip".
 
