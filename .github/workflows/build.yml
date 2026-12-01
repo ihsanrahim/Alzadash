@@ -74,7 +74,10 @@ jobs:
           ./gradlew --no-daemon assembleRelease bundleRelease 2>&1 | tee build.log
           # Play Store bundle under the Play app's package name (re-signed with the RSA upload key before upload).
           mkdir -p play && cp app/build/outputs/bundle/release/app-release.aab play/base.aab
-          ./gradlew --no-daemon bundleRelease -PappId=com.autodash.myapp 2>&1 | tee -a build.log
+          cp app/build/outputs/apk/release/app-release.apk play/AlzaDash.apk
+          # The same app under the Play package, as a bundle for Play and an APK to install directly.
+          ./gradlew --no-daemon bundleRelease assembleRelease -PappId=com.autodash.myapp 2>&1 | tee -a build.log
+          cp app/build/outputs/apk/release/app-release.apk play/Autodash.apk
 
       # Put compile errors on the run's summary page so they can be read without opening the log.
       - name: Show build errors
@@ -88,7 +91,8 @@ jobs:
 
       - name: Rename APK
         run: |
-          cp app/build/outputs/apk/release/app-release.apk AlzaDash.apk
+          cp play/AlzaDash.apk AlzaDash.apk
+          cp play/Autodash.apk Autodash.apk
           # The Play Store bundle is only useful when signed with the real key.
           if [ -n "$SIGNING_KEYSTORE" ]; then cp play/base.aab AlzaDash.aab; fi
           cp app/build/outputs/bundle/release/app-release.aab Autodash-play.aab
@@ -98,13 +102,22 @@ jobs:
           name: AlzaDash
           path: |
             AlzaDash.apk
+            Autodash.apk
             Autodash-play.aab
 
       # 4.15: unit tests, including DashShotTest, which draws the real car dashboard into PNGs.
       - name: Car screen tests
         run: |
           set -o pipefail
-          ./gradlew --no-daemon testDebugUnitTest 2>&1 | tail -40
+          # Maven Central sometimes refuses downloads (HTTP 429); wait and try again rather than fail.
+          for i in 1 2 3; do
+            if ./gradlew --no-daemon testDebugUnitTest > test.log 2>&1; then tail -20 test.log; exit 0; fi
+            tail -40 test.log
+            grep -q ' 429' test.log || exit 1
+            echo "Maven Central rate limit; retrying in $((i * 60)) s"
+            sleep $((i * 60))
+          done
+          exit 1
 
       - name: Car screen pictures
         if: always()
@@ -122,8 +135,12 @@ jobs:
         with:
           tag_name: latest
           name: AlzaDash (latest build)
-          body: Download AlzaDash.apk below and open it on your phone. AlzaDash.aab is for uploading to Google Play.
+          body: |
+            Autodash.apk: the Android Auto dashboard as com.autodash.myapp (the Play app's package), to install directly.
+            Autodash-play.aab: the same app for Google Play.
+            AlzaDash.apk / AlzaDash.aab: the same app as com.alzadash (the original sideloaded package).
           files: |
+            Autodash.apk
             AlzaDash.apk
             AlzaDash.aab
             Autodash-play.aab
