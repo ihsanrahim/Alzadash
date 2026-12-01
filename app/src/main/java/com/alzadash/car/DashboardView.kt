@@ -206,7 +206,7 @@ class DashboardView(context: Context) : View(context) {
             invalidate()
         }
 
-    private val extra = ExtraWidgets(this)
+    internal val extra = ExtraWidgets(this)
 
     /** In the phone editor: the page being edited. On the car this is null and [page] is used. */
     var editPage: Int? = null
@@ -279,7 +279,7 @@ class DashboardView(context: Context) : View(context) {
         applyTheme()
         drawBackdrop(canvas)
         fullPage?.let { k ->
-            if (!preview) {
+            if (!preview || editPage != null) {
                 pages.draw(canvas, panel ?: RectF(if (visibleArea.isEmpty) Rect(0, 0, width, height) else visibleArea), k)
                 return
             }
@@ -1304,7 +1304,16 @@ class DashboardView(context: Context) : View(context) {
         var fullPage: String? = null
             private set
 
+        /** How far the open full page's list is scrolled, in pixels. */
+        var pageScroll = 0f
+
+        fun scrollPage(dy: Float) {
+            pageScroll = maxOf(0f, pageScroll + dy)
+            live.keys.toList().forEach { it.postInvalidate() }
+        }
+
         fun openPage(kind: String?) {
+            if (kind != fullPage) pageScroll = 0f
             fullPage = kind
             menuOpen = false
             live.keys.toList().forEach { it.postInvalidate() }

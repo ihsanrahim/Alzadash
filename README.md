@@ -18,6 +18,10 @@ A custom Android Auto dashboard for the Perodua Alza AV 2022 (factory player wit
 - **Car menu and floating button** (4.17): a see-through button in the corner you choose opens a menu of big
   buttons (Home, YouTube, Lyrics, Prayer, Custom page, Browse, TV, Radio, Parking, and optional Notes, News, Go,
   Phone screen, Voice, Settings). Order, on/off and colours are set in the phone app → Car menu.
+- **Prayer, Radio and TV pages** (4.18), from the car menu. Prayer: next prayer with countdown and progress,
+  Imsak to Isyak (with Dhuha), Hijri date and Qibla. Radio: a tuning dial of your stations, big controls, and ☆
+  favourites shown first. TV: free channels from the public iptv-org lists by country (or your own M3U link,
+  phone app → TV playlist), with logos and ☆ favourites; the picture shows only when parked, sound carries on.
 
 Voice commands: "play radio", "play <station name>", "stop radio", "navigate to <place>" (add "with Waze" for Waze), "go home", "open Waze", "open Maps", "video", "dashboard", "reset trip".
 

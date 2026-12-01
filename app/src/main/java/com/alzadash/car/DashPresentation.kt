@@ -105,6 +105,11 @@ class DashPresentation(context: Context, display: Display) : Presentation(contex
     fun setMode(m: Mode) {
         mode = m
         if (!::root.isInitialized) return
+        if (m != Mode.TV) tvView?.let {
+            it.release()
+            videoLayer.removeView(it)
+            tvView = null
+        }
         if (m != Mode.MIRROR) mirrorView?.let {
             videoLayer.removeView(it)
             mirrorView = null
@@ -117,6 +122,11 @@ class DashPresentation(context: Context, display: Display) : Presentation(contex
                 videoLayer.addView(v, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
                 mirrorView = v
             }
+            videoLayer.visibility = View.VISIBLE
+            dash.visibility = View.GONE
+        } else if (m == Mode.TV) {
+            browser?.destroy()
+            browser = null
             videoLayer.visibility = View.VISIBLE
             dash.visibility = View.GONE
         } else if (m == Mode.WEB) {
@@ -147,10 +157,23 @@ class DashPresentation(context: Context, display: Display) : Presentation(contex
 
     fun goBack() = browser?.goBack()
 
+    /** The TV channel playing, while in [Mode.TV]. */
+    private var tvView: TvView? = null
+
+    fun playTv(url: String, name: String) {
+        setMode(Mode.TV)
+        if (!::root.isInitialized) return
+        tvView?.let { it.release(); videoLayer.removeView(it) }
+        val v = TvView(getContext(), url, name)
+        videoLayer.addView(v, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
+        tvView = v
+        updateVideoGate()
+    }
+
     /** The safety gate: video shows only when the car is confirmed stopped. */
     private fun updateVideoGate() {
         // Mirroring has its own driving cover inside MirrorView.
-        if (mode != Mode.WEB) {
+        if (mode != Mode.WEB && mode != Mode.TV) {
             block.visibility = View.GONE
             return
         }
@@ -160,7 +183,8 @@ class DashPresentation(context: Context, display: Display) : Presentation(contex
             block.text = if (TripTracker.speedKmh() == null) {
                 TripTracker.problem(context) + "\n\nThe page appears once the car is confirmed stopped."
             } else {
-                "The browser is hidden while driving.\n\nSound keeps playing. The page comes back when you stop."
+                (if (mode == Mode.TV) "TV is hidden while driving." else "The browser is hidden while driving.") +
+                    "\n\nSound keeps playing. The picture comes back when you stop."
             }
             block.visibility = View.VISIBLE
         }

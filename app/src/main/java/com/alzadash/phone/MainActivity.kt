@@ -70,6 +70,18 @@ class MainActivity : AppCompatActivity() {
                 smallButton("Background") { chooseBackground() },
                 smallButton("Car menu") { startActivity(Intent(this, CarMenuActivity::class.java)) },
             ))
+            it.addView(buttonRow(
+                smallButton("TV playlist") {
+                    val box = EditText(this).apply {
+                        hint = "M3U playlist link (blank = iptv-org list by country)"
+                        setText(com.alzadash.core.Iptv.customUrl(this@MainActivity))
+                    }
+                    android.app.AlertDialog.Builder(this).setTitle("TV channels").setView(box)
+                        .setMessage("The car's TV page lists channels from a public M3U playlist. Leave blank to pick a country on the car (iptv-org lists).")
+                        .setPositiveButton("Save") { _, _ -> com.alzadash.core.Iptv.setCustomUrl(this, box.text.toString()) }
+                        .setNegativeButton("Cancel", null).show()
+                },
+            ))
             // Car settings: welcome tone, size of the car screen's buttons, card beside the map.
             it.addView(buttonRow(
                 smallButton("Welcome sound") { pick("Welcome sound", com.alzadash.core.Look.TONES, com.alzadash.core.Look.tone(this)) { v ->

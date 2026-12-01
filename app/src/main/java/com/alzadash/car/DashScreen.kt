@@ -13,6 +13,7 @@ import androidx.car.app.navigation.model.NavigationTemplate
 import androidx.core.graphics.drawable.IconCompat
 import com.alzadash.R
 import com.alzadash.core.CommandTarget
+import com.alzadash.core.Prefs
 import com.alzadash.core.Radio
 import com.alzadash.core.Station
 import com.alzadash.core.TripTracker
@@ -37,7 +38,15 @@ class DashScreen(carContext: CarContext, private val surface: CarSurface) : Scre
                     invalidate()
                 }
                 "youtube" -> browse("https://m.youtube.com/")
-                else -> if (kind.startsWith("say:")) say(kind.removePrefix("say:"))
+                "tvplay" -> {}
+                else -> if (kind.startsWith("tv:")) {
+                    val (name, url) = kind.removePrefix("tv:").split('\u0001', limit = 2).let { it[0] to it.getOrElse(1) { "" } }
+                    surface.playTv(url, name)
+                    if (!TripTracker.isParked()) say("$name: the picture shows once you're parked. Sound plays now.")
+                    invalidate()
+                } else if (kind.startsWith("radio:")) {
+                    Prefs(carContext).stations.firstOrNull { it.name == kind.removePrefix("radio:") }?.let { playRadio(it) }
+                } else if (kind.startsWith("say:")) say(kind.removePrefix("say:"))
             }
         }
         surface.onLinkOpened = { invalidate() }
@@ -59,6 +68,14 @@ class DashScreen(carContext: CarContext, private val surface: CarSurface) : Scre
                 }.build())
                 strip.addAction(icon(R.drawable.ic_back) { surface.goBack() })
                 strip.addAction(icon(R.drawable.ic_menu) { screenManager.push(BrowserMenuScreen(carContext, surface)) })
+                strip.addAction(icon(R.drawable.ic_dash) { showVideo(false) })
+            }
+            Mode.TV -> {
+                strip.addAction(Action.Builder().setTitle("Channels").setOnClickListener {
+                    surface.setMode(Mode.DASH)
+                    DashboardView.openPage("tv")
+                    invalidate()
+                }.build())
                 strip.addAction(icon(R.drawable.ic_dash) { showVideo(false) })
             }
             Mode.MIRROR -> {

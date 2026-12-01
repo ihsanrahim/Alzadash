@@ -122,6 +122,15 @@ class DashShotTest {
         shot("fab_closed", 0)
     }
 
+    @Test fun fullPagesDraw() {
+        for (k in listOf("prayer", "radiopage", "tv")) {
+            DashboardView.openPage(k)
+            shot("page_$k", 0)
+            assertEquals(k, DashboardView.fullPage)
+        }
+        DashboardView.openPage(null)
+    }
+
     @Test fun turningWrapsRound() {
         DashLayout.addPage(ctx)
         DashLayout.addPage(ctx)

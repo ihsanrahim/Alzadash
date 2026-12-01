@@ -77,6 +77,25 @@ class FeedsTest {
         assertTrue("km $km", km in 6900.0..7100.0)
     }
 
+    @Test fun m3uPlaylist() {
+        val ch = Iptv.parseM3u("""#EXTM3U
+#EXTINF:-1 tvg-id="TV1.my" tvg-logo="https://example.org/tv1.png" group-title="General;News",TV1 (720p)
+#EXTVLCOPT:http-user-agent=Mozilla
+https://example.org/tv1/index.m3u8
+#EXTINF:-1 group-title="News",Berita
+http://example.org/berita.m3u8
+#EXTINF:-1,Broken entry
+not-a-link
+#EXTINF:-1,Dup
+https://example.org/tv1/index.m3u8
+""")
+        assertEquals(2, ch.size)
+        assertEquals("TV1 (720p)", ch[0].name)
+        assertEquals("General", ch[0].group)
+        assertEquals("https://example.org/tv1.png", ch[0].logo)
+        assertEquals("http://example.org/berita.m3u8", ch[1].url)
+    }
+
     @Test fun newWidgetsStayHiddenForSavedLayouts() {
         val ctx = org.robolectric.RuntimeEnvironment.getApplication()
         DashLayout.reset(ctx)

@@ -18,7 +18,7 @@ import com.alzadash.mirror.MirrorTouch
 import java.lang.ref.WeakReference
 
 /** DASH: the dashboard. WEB: the built-in browser. MIRROR: the phone's own screen. */
-enum class Mode { DASH, WEB, MIRROR }
+enum class Mode { DASH, WEB, MIRROR, TV }
 
 /**
  * Owns the car screen: a virtual display that shows [DashPresentation]. Web pages and the
@@ -107,6 +107,9 @@ class CarSurface(private val carContext: CarContext) : SurfaceCallback {
         when {
             mode == Mode.MIRROR -> mirrorScroll(distanceX, distanceY)
             mode == Mode.WEB -> presentation?.drag(distanceX, distanceY)
+            mode == Mode.TV -> {}
+            // A full-screen car page (Prayer, Radio, TV list…) scrolls its list.
+            DashboardView.fullPage != null -> DashboardView.scrollPage(distanceY)
             // On the dashboard a sideways drag scrolls the radio row; on the lyrics page it scrolls the lyrics.
             DashboardView.lyricsOpen -> DashboardView.scrollLyrics(distanceY)
             else -> DashboardView.scrollRow(distanceX)
@@ -122,6 +125,14 @@ class CarSurface(private val carContext: CarContext) : SurfaceCallback {
         leaveMirror()
         mode = m
         presentation?.setMode(m)
+    }
+
+    /** 4.18: plays a TV channel full screen (picture only while parked). */
+    fun playTv(url: String, name: String) {
+        leaveMirror()
+        com.alzadash.core.Radio.stop(carContext)
+        mode = Mode.TV
+        presentation?.playTv(url, name)
     }
 
     fun openUrl(url: String) {
