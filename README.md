@@ -8,6 +8,10 @@ A custom Android Auto dashboard for the Perodua Alza AV 2022 (factory player wit
 - **Buttons** (right side): 🎤 voice commands, 📻 Instant Radio, ➤ Go (Google Maps, Waze, drive home, Gemini tip, reset trip), ▶ video.
 - **Video** (YouTube, Netflix, Google): **only while the car is stopped.** When the car moves, or there is no GPS reading, the picture is covered and only sound continues. It comes back about 3 seconds after you stop.
 - **Welcome sound** when the dashboard opens.
+- **Home pages** (4.15): up to 8 pages of widgets, changed by swiping sideways, by ◀ ▶ buttons, or both.
+  Widget styles: Auto (light by day, dark from 7 pm), Light, Dark, Glass, Cluster, Bold blocks, Outline.
+  One text size for the whole home screen, and a background of your photo, the blurred album art, or plain.
+  All set in the phone's widget editor (Dashboard → Edit widgets → Screen).
 
 Voice commands: "play radio", "play <station name>", "stop radio", "navigate to <place>" (add "with Waze" for Waze), "go home", "open Waze", "open Maps", "video", "dashboard", "reset trip".
 

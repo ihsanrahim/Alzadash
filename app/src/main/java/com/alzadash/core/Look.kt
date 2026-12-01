@@ -43,4 +43,27 @@ object Look {
     val SPLIT_CARDS = listOf("Now playing", "Lyrics", "Music player", "Calendar", "Air quality", "Nothing")
     fun splitCard(c: Context): String = sp(c).getString("split_card", "Now playing") ?: "Now playing"
     fun setSplitCard(c: Context, v: String) = sp(c).edit().putString("split_card", v).apply()
+
+    // ---- 4.15 home screen settings ----
+
+    /** How the car's home pages are changed: "swipe", "buttons" or "both". */
+    val PAGE_CHANGE = listOf("Swipe", "Buttons", "Both")
+    fun pageChange(c: Context): String = sp(c).getString("page_change", "Both") ?: "Both"
+    fun setPageChange(c: Context, v: String) = sp(c).edit().putString("page_change", v).apply()
+    fun swipePages(c: Context) = pageChange(c) != "Buttons"
+    fun pageButtons(c: Context) = pageChange(c) != "Swipe"
+
+    /** Text size of every widget on the home pages, 0.7–1.6, on top of each widget's own size. */
+    fun homeTextScale(c: Context): Float = sp(c).getFloat("home_text_scale", 1f)
+    fun setHomeTextScale(c: Context, v: Float) = sp(c).edit().putFloat("home_text_scale", v.coerceIn(0.7f, 1.6f)).apply()
+
+    /** How widget cards are drawn. "Auto" is Light from 7 am to 7 pm and Dark otherwise. */
+    val CARD_STYLES = listOf("Auto", "Light", "Dark", "Glass", "Cluster", "Bold blocks", "Outline")
+    fun cardStyle(c: Context): String = sp(c).getString("card_style", "Dark") ?: "Dark"
+    fun setCardStyle(c: Context, v: String) = sp(c).edit().putString("card_style", v).apply()
+
+    /** Background behind the widgets: "picture" (the chosen photo), "art" (blurred cover of what's playing) or "plain". */
+    val BACKDROPS = listOf("Picture", "Album art", "Plain")
+    fun backdrop(c: Context): String = sp(c).getString("backdrop", "Picture") ?: "Picture"
+    fun setBackdrop(c: Context, v: String) = sp(c).edit().putString("backdrop", v).apply()
 }

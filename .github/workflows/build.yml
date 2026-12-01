@@ -100,6 +100,22 @@ jobs:
             AlzaDash.apk
             Autodash-play.aab
 
+      # 4.15: unit tests, including DashShotTest, which draws the real car dashboard into PNGs.
+      - name: Car screen tests
+        run: |
+          set -o pipefail
+          ./gradlew --no-daemon testDebugUnitTest 2>&1 | tail -40
+
+      - name: Car screen pictures
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: car-shots
+          path: |
+            app/build/shots/*.png
+            app/build/reports/tests/testDebugUnitTest/
+          if-no-files-found: ignore
+
       - name: Publish to the "latest" release
         if: github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2

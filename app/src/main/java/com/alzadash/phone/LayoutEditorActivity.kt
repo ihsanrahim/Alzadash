@@ -36,8 +36,13 @@ class LayoutEditorActivity : AppCompatActivity() {
     private lateinit var preview: PreviewView
     private lateinit var chips: LinearLayout
     private lateinit var panel: LinearLayout
+    private lateinit var pageRow: LinearLayout
     private var selected: Widget = Widget.CLOCK
     private var tab = 0 // 0 size, 1 style, 2 content
+    /** The home page being edited (4.15). */
+    private var page = 0
+    /** True while the "Screen" chip is picked: page, style and text settings for the whole home screen. */
+    private var screen = false
     private val accentColor = Color.parseColor("#4FD1C5")
     private val cardColor = Color.parseColor("#1A1F27")
 
@@ -68,6 +73,9 @@ class LayoutEditorActivity : AppCompatActivity() {
         })
         root.addView(top)
 
+        pageRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        root.addView(HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false; addView(pageRow) })
+
         preview = PreviewView(this) { w -> select(w) }
         root.addView(preview, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(230)))
         root.addView(note("The car screen is ${DashLayout.COLS} square tiles wide · drag a widget to move it · drag the dot to resize").apply { gravity = Gravity.CENTER })
@@ -81,47 +89,145 @@ class LayoutEditorActivity : AppCompatActivity() {
         refreshAll()
     }
 
+    private fun onThisPage(w: Widget) = DashLayout.onPage(this, w, page)
+
     private fun refreshAll() {
-        if (!DashLayout.shown(this, selected)) selected = Widget.values().firstOrNull { DashLayout.shown(this, it) } ?: Widget.CLOCK
+        page = page.coerceIn(0, DashLayout.pageCount(this) - 1)
+        if (!onThisPage(selected)) {
+            val first = Widget.values().firstOrNull { onThisPage(it) }
+            if (first == null) screen = true else selected = first
+        }
+        preview.page = page
         preview.reload(selected)
+        buildPages()
         buildChips()
         buildPanel()
     }
 
     private fun select(w: Widget) {
         selected = w
+        screen = false
         preview.reload(w)
         buildChips()
         buildPanel()
     }
 
-    private fun buildChips() {
-        chips.removeAllViews()
-        for (w in Widget.values().filter { DashLayout.shown(this, it) }) {
-            chips.addView(smallButton(w.label, if (w == selected) accentColor else cardColor) { select(w) }.apply {
-                if (w == selected) setTextColor(Color.BLACK)
-            }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { setMargins(dp(4), dp(4), dp(4), dp(4)) })
+    private fun chipParams() = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT)
+        .apply { setMargins(dp(4), dp(4), dp(4), dp(4)) }
+
+    /** Page 1, Page 2 … + Add page, Delete page. */
+    private fun buildPages() {
+        pageRow.removeAllViews()
+        val n = DashLayout.pageCount(this)
+        for (i in 0 until n) {
+            pageRow.addView(smallButton("Page ${i + 1}", if (i == page) accentColor else cardColor) {
+                page = i
+                refreshAll()
+            }.apply { if (i == page) setTextColor(Color.BLACK) }, chipParams())
         }
-        chips.addView(smallButton("+ Add widget", Color.parseColor("#2D3748")) { addWidget() },
-            LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { setMargins(dp(4), dp(4), dp(4), dp(4)) })
+        if (n < DashLayout.MAX_PAGES) pageRow.addView(smallButton("+ Add page", Color.parseColor("#2D3748")) {
+            val p = DashLayout.addPage(this)
+            if (p >= 0) { page = p; screen = true; refreshAll(); toast("Page ${p + 1} added. Add widgets to it with + Add widget.") }
+        }, chipParams())
+        if (n > 1) pageRow.addView(smallButton("Delete page", Color.parseColor("#2D3748")) {
+            AlertDialog.Builder(this).setMessage("Delete page ${page + 1}? Its widgets come off the car screen; add them back any time.")
+                .setPositiveButton("Delete") { _, _ -> DashLayout.deletePage(this, page); page = maxOf(0, page - 1); refreshAll() }
+                .setNegativeButton("Cancel", null).show()
+        }, chipParams())
     }
 
+    private fun buildChips() {
+        chips.removeAllViews()
+        chips.addView(smallButton("Screen", if (screen) accentColor else cardColor) {
+            screen = true; buildChips(); buildPanel()
+        }.apply { if (screen) setTextColor(Color.BLACK) }, chipParams())
+        for (w in Widget.values().filter { onThisPage(it) }) {
+            val on = !screen && w == selected
+            chips.addView(smallButton(w.label, if (on) accentColor else cardColor) { select(w) }.apply {
+                if (on) setTextColor(Color.BLACK)
+            }, chipParams())
+        }
+        chips.addView(smallButton("+ Add widget", Color.parseColor("#2D3748")) { addWidget() }, chipParams())
+    }
+
+    /** Widgets not on the car, plus ones on other pages, which move to this page. */
     private fun addWidget() {
-        val hidden = Widget.values().filter { !DashLayout.shown(this, it) }
-        if (hidden.isEmpty()) { toast("Every widget is already on the dashboard"); return }
-        AlertDialog.Builder(this).setTitle("Add widget")
-            .setItems(hidden.map { it.label }.toTypedArray()) { _, i ->
-                DashLayout.setHidden(this, hidden[i], false)
-                if (hidden[i] == Widget.CALENDAR && !com.alzadash.core.CalendarEvents.allowed(this)) {
+        val choices = Widget.values().filter { !onThisPage(it) }
+        if (choices.isEmpty()) { toast("Every widget is already on this page"); return }
+        val labels = choices.map { w ->
+            if (DashLayout.shown(this, w)) "${w.label}  (move from page ${DashLayout.pageOf(this, w) + 1})" else w.label
+        }
+        AlertDialog.Builder(this).setTitle("Add to page ${page + 1}")
+            .setItems(labels.toTypedArray()) { _, i ->
+                val w = choices[i]
+                DashLayout.setHidden(this, w, false)
+                DashLayout.setPage(this, w, page)
+                if (w == Widget.CALENDAR && !com.alzadash.core.CalendarEvents.allowed(this)) {
                     requestPermissions(arrayOf(android.Manifest.permission.READ_CALENDAR), 7)
                 }
-                selected = hidden[i]
+                selected = w
+                screen = false
                 refreshAll()
             }.show()
     }
 
+    /** Settings for the whole home screen: page changing, button and text size, card style, background. */
+    private fun screenPanel() {
+        panel.addView(TextView(this).apply { text = "Screen"; textSize = 22f; setTextColor(Color.WHITE); setPadding(dp(6), 0, 0, 0) })
+        panel.addView(heading("CHANGE PAGE BY"))
+        val cur = Look.pageChange(this)
+        panel.addView(buttonRow(*Look.PAGE_CHANGE.map { n ->
+            smallButton(n, if (n == cur) accentColor else cardColor) { Look.setPageChange(this, n); preview.reload(selected); buildPanel() }
+                .apply { if (n == cur) setTextColor(Color.BLACK) }
+        }.toTypedArray()))
+        panel.addView(note("Swipe: drag sideways on the car screen (a page with the radio row scrolls the row instead). Buttons: ◀ ▶ at the sides."))
+        panel.addView(slider("Button size", Look.buttonScale(this), 0.7f, 1.5f) { Look.setButtonScale(this, it); preview.reload(selected) })
+        panel.addView(slider("Home text size", Look.homeTextScale(this), 0.7f, 1.6f) { Look.setHomeTextScale(this, it); preview.reload(selected) })
+        panel.addView(note("Scales the text of every widget. Each widget also has its own text size under Style."))
+        panel.addView(heading("WIDGET STYLE"))
+        val style = Look.cardStyle(this)
+        Look.CARD_STYLES.chunked(4).forEach { row ->
+            panel.addView(buttonRow(*row.map { n ->
+                smallButton(n, if (n == style) accentColor else cardColor) { Look.setCardStyle(this, n); preview.reload(selected); buildPanel() }
+                    .apply { if (n == style) setTextColor(Color.BLACK) }
+            }.toTypedArray()))
+        }
+        panel.addView(note("Auto shows light cards from 7 am to 7 pm and dark cards at night."))
+        panel.addView(heading("BACKGROUND"))
+        val bd = Look.backdrop(this)
+        panel.addView(buttonRow(*Look.BACKDROPS.map { n ->
+            smallButton(n, if (n == bd) accentColor else cardColor) { Look.setBackdrop(this, n); preview.reload(selected); buildPanel() }
+                .apply { if (n == bd) setTextColor(Color.BLACK) }
+        }.toTypedArray()))
+        panel.addView(note("Album art: a soft, blurred cover of the song or station that's playing (needs Song access). Picture: the photo chosen in the phone app."))
+    }
+
+    /** A labelled slider from [min] to [max] in steps of 0.1, shown as a percentage. */
+    private fun slider(label: String, value: Float, min: Float, max: Float, onChange: (Float) -> Unit): LinearLayout {
+        val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        val t = TextView(this).apply { textSize = 16f; setTextColor(Color.WHITE); setPadding(dp(6), dp(12), 0, 0) }
+        fun show(v: Float) { t.text = "$label  ${Math.round(v * 100)}%" }
+        show(value)
+        box.addView(t)
+        box.addView(SeekBar(this).apply {
+            this.max = Math.round((max - min) * 10)
+            progress = Math.round((value - min) * 10).coerceIn(0, this.max)
+            setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                override fun onProgressChanged(sb: SeekBar, p: Int, fromUser: Boolean) {
+                    val v = min + p / 10f
+                    show(v)
+                    if (fromUser) onChange(v)
+                }
+                override fun onStartTrackingTouch(sb: SeekBar) {}
+                override fun onStopTrackingTouch(sb: SeekBar) {}
+            })
+        })
+        return box
+    }
+
     private fun buildPanel() {
         panel.removeAllViews()
+        if (screen) return screenPanel()
         val w = selected
         val head = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         head.addView(TextView(this).apply { text = w.label; textSize = 22f; setTextColor(Color.WHITE); setPadding(dp(6), 0, 0, 0) },
@@ -154,11 +260,20 @@ class LayoutEditorActivity : AppCompatActivity() {
         }
         panel.addView(heading("MOVE"))
         panel.addView(buttonRow(
-            smallButton("←") { move(w, -1f / 24, 0f) },
+            smallButton("←") { move(w, -1f / DashLayout.COLS, 0f) },
             smallButton("↑") { move(w, 0f, -1f / DashLayout.rows(this)) },
             smallButton("↓") { move(w, 0f, 1f / DashLayout.rows(this)) },
             smallButton("→") { move(w, 1f / DashLayout.COLS, 0f) },
         ))
+        val n = DashLayout.pageCount(this)
+        if (n > 1) {
+            panel.addView(heading("MOVE TO PAGE"))
+            panel.addView(buttonRow(*(0 until n).map { p ->
+                smallButton("${p + 1}", if (p == page) accentColor else cardColor) {
+                    if (p != page) { DashLayout.setPage(this, w, p); toast("${w.label} moved to page ${p + 1}"); refreshAll() }
+                }.apply { if (p == page) setTextColor(Color.BLACK) }
+            }.toTypedArray()))
+        }
     }
 
     private fun current() = DashLayout.get(this).mapValues { RectF(it.value) }.toMutableMap()
@@ -314,6 +429,12 @@ class LayoutEditorActivity : AppCompatActivity() {
             override fun run() { invalidate(); postDelayed(this, 1000) }
         }
 
+        /** The home page shown and edited. */
+        var page = 0
+            set(value) { field = value; dash.editPage = value }
+
+        init { dash.editPage = 0 }
+
         fun reload(w: Widget) {
             picked = w
             layout = DashLayout.get(context).mapValues { RectF(it.value) }.toMutableMap()
@@ -323,7 +444,7 @@ class LayoutEditorActivity : AppCompatActivity() {
         override fun onAttachedToWindow() { super.onAttachedToWindow(); post(tick) }
         override fun onDetachedFromWindow() { removeCallbacks(tick); super.onDetachedFromWindow() }
 
-        private fun shown(w: Widget) = DashLayout.shown(context, w)
+        private fun shown(w: Widget) = DashLayout.onPage(context, w, page)
 
         override fun onDraw(canvas: Canvas) {
             val aspect = DashLayout.carAspect(context)

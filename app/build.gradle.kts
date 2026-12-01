@@ -12,8 +12,8 @@ android {
         applicationId = (project.findProperty("appId") as String?) ?: "com.alzadash"
         minSdk = 26
         targetSdk = 36
-        versionCode = 18
-        versionName = "4.14"
+        versionCode = 19
+        versionName = "4.15"
     }
 
     // Release signing comes from GitHub Actions secrets (see README). Without them the
@@ -46,6 +46,8 @@ android {
     kotlinOptions {
         jvmTarget = "17"
     }
+    // 4.15: Robolectric renders the real car dashboard to PNGs (app/build/shots) on the desktop JVM.
+    testOptions { unitTests { isIncludeAndroidResources = true; all { it.maxHeapSize = "2g" } } }
 }
 
 dependencies {
@@ -58,4 +60,6 @@ dependencies {
     implementation("androidx.media3:media3-exoplayer:1.4.1")
     implementation("androidx.media3:media3-exoplayer-hls:1.4.1")
     implementation("androidx.media3:media3-session:1.4.1")
+    testImplementation("junit:junit:4.13.2")
+    testImplementation("org.robolectric:robolectric:4.14.1")
 }

@@ -81,7 +81,52 @@ object DashLayout {
         sp(context).edit().putString("dash_layout", o.toString()).apply()
     }
 
-    fun reset(context: Context) = sp(context).edit().remove("dash_layout").remove("dash_hidden").remove("widget_style").apply()
+    fun reset(context: Context) = sp(context).edit().remove("dash_layout").remove("dash_hidden").remove("widget_style")
+        .remove("dash_pages").remove("dash_page_of").apply()
+
+    // ---- Pages (4.15): each widget sits on one page of the car's home screen ----
+
+    fun pageCount(context: Context): Int = sp(context).getInt("dash_pages", 1).coerceIn(1, MAX_PAGES)
+
+    const val MAX_PAGES = 8
+
+    private fun pageMap(context: Context): JSONObject =
+        try { JSONObject(sp(context).getString("dash_page_of", null) ?: "{}") } catch (_: Exception) { JSONObject() }
+
+    fun pageOf(context: Context, w: Widget): Int = pageMap(context).optInt(w.name, 0).coerceIn(0, pageCount(context) - 1)
+
+    fun setPage(context: Context, w: Widget, page: Int) {
+        val o = pageMap(context).put(w.name, page.coerceIn(0, pageCount(context) - 1))
+        sp(context).edit().putString("dash_page_of", o.toString()).apply()
+    }
+
+    /** Adds an empty page at the end and returns its index, or -1 when there are already [MAX_PAGES]. */
+    fun addPage(context: Context): Int {
+        val n = pageCount(context)
+        if (n >= MAX_PAGES) return -1
+        sp(context).edit().putInt("dash_pages", n + 1).apply()
+        return n
+    }
+
+    /** Removes [page]: its widgets are taken off the car, the pages after it move down by one. */
+    fun deletePage(context: Context, page: Int) {
+        val n = pageCount(context)
+        if (n <= 1 || page !in 0 until n) return
+        val o = pageMap(context)
+        val hide = mutableListOf<Widget>()
+        Widget.values().forEach { w ->
+            val p = o.optInt(w.name, 0)
+            when {
+                p == page -> { hide += w; o.remove(w.name) }
+                p > page -> o.put(w.name, p - 1)
+            }
+        }
+        sp(context).edit().putInt("dash_pages", n - 1).putString("dash_page_of", o.toString()).apply()
+        hide.forEach { if (shown(context, it)) setHidden(context, it, true) }
+    }
+
+    /** Shown on the car and placed on [page]. */
+    fun onPage(context: Context, w: Widget, page: Int) = shown(context, w) && pageOf(context, w) == page
 
     // ---- Which widgets are shown ----
 
@@ -138,7 +183,9 @@ object DashLayout {
         all.put(name, JSONObject()
             .put("layout", p.getString("dash_layout", null) ?: "")
             .put("hidden", p.getString("dash_hidden", null) ?: hidden(context).joinToString(",") { it.name })
-            .put("style", p.getString("widget_style", null) ?: ""))
+            .put("style", p.getString("widget_style", null) ?: "")
+            .put("pages", pageCount(context))
+            .put("pageOf", p.getString("dash_page_of", null) ?: ""))
         p.edit().putString("saved_layouts", all.toString()).apply()
     }
 
@@ -150,6 +197,8 @@ object DashLayout {
         put("dash_layout", one.optString("layout"))
         e.putString("dash_hidden", one.optString("hidden"))
         put("widget_style", one.optString("style"))
+        e.putInt("dash_pages", one.optInt("pages", 1))
+        put("dash_page_of", one.optString("pageOf"))
         e.apply()
     }
 

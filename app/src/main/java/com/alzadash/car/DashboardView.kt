@@ -177,6 +177,8 @@ class DashboardView(context: Context) : View(context) {
             }
             return
         }
+        if (pagePrevRect.contains(x, y)) { turnPage(context, -1); return }
+        if (pageNextRect.contains(x, y)) { turnPage(context, 1); return }
         playerRects.firstOrNull { it.first.contains(x, y) }?.let { NowPlaying.control(context, it.second); postInvalidateDelayed(300); return }
         when {
             mirrorRect.contains(x, y) -> onQuick("mirror")
@@ -201,9 +203,56 @@ class DashboardView(context: Context) : View(context) {
             invalidate()
         }
 
+    /** In the phone editor: the page being edited. On the car this is null and [page] is used. */
+    var editPage: Int? = null
+
+    private var theme = com.alzadash.core.CardTheme.forName("Dark", 12)
+    private val strokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
+    private val dotPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val pagePrevRect = RectF()
+    private val pageNextRect = RectF()
+    private var artKey: Bitmap? = null
+    private var artBlur: Bitmap? = null
+
+    /** Applies the chosen card style to the shared paints, once per frame. */
+    private fun applyTheme() {
+        theme = com.alzadash.core.CardTheme.now(context)
+        text.color = theme.text
+        dim.color = theme.dim
+        card.color = theme.card
+        card.alpha = theme.cardAlpha
+        shade.color = Color.argb(theme.shade, 0, 0, 0)
+        strokePaint.color = theme.stroke
+        strokePaint.strokeWidth = theme.strokeWidth * resources.displayMetrics.density
+    }
+
+    /** A cheap blur: the cover shrunk to a few pixels and stretched back with filtering. */
+    private fun blurredArt(): Bitmap? {
+        val art = NowPlaying.art(context) ?: return null
+        if (art !== artKey) {
+            artKey = art
+            artBlur = try {
+                val small = Bitmap.createScaledBitmap(art, 12, maxOf(1, 12 * art.height / maxOf(1, art.width)), true)
+                Bitmap.createScaledBitmap(small, 96, maxOf(1, 96 * art.height / maxOf(1, art.width)), true)
+            } catch (_: Exception) { null }
+        }
+        return artBlur
+    }
+
+    private fun drawBackdrop(canvas: Canvas) {
+        canvas.drawColor(theme.bg)
+        when (Look.backdrop(context)) {
+            "Album art" -> (blurredArt() ?: if (on(Feature.BACKGROUND)) Background.get(context) else null)?.let { drawCover(canvas, it) }
+            "Plain" -> {}
+            else -> if (on(Feature.BACKGROUND)) Background.get(context)?.let { drawCover(canvas, it) }
+        }
+    }
+
     override fun onDraw(canvas: Canvas) {
-        canvas.drawColor(BG)
-        if (on(Feature.BACKGROUND)) Background.get(context)?.let { drawCover(canvas, it) }
+        applyTheme()
+        drawBackdrop(canvas)
+        pagePrevRect.setEmpty()
+        pageNextRect.setEmpty()
         rowRect.setEmpty()
         chipRects.clear()
         settingsRect.setEmpty()
@@ -247,14 +296,26 @@ class DashboardView(context: Context) : View(context) {
         // The square tiles the widgets snap to, drawn faintly behind them.
         if (DashLayout.showGrid(context)) DashLayout.tiles(a).forEach { canvas.drawRect(it, tilePaint) }
         var dockShown = false
+        val pages = DashLayout.pageCount(context)
+        if (page >= pages) page = 0
+        val shownPage = editPage ?: page
+        val homeK = Look.homeTextScale(context)
+        var rowHere = false
+        var index = 0
         // Each widget sits where the phone's layout editor put it, its text sized to its box.
         for (w in Widget.values()) {
-            if (!DashLayout.shown(context, w)) continue
+            if (!DashLayout.onPage(context, w, shownPage)) continue
             val r = DashLayout.place(layout.getValue(w), a)
             val st = DashLayout.style(context, w)
-            val k = st.scale
+            val k = st.scale * homeK
             if (!reserved.isEmpty && RectF.intersects(r, reserved) && r.bottom > reserved.bottom + 8) r.top = reserved.bottom + 4
             if (r.width() < 4 || r.height() < 4) continue
+            if (w == Widget.RADIO_ROW) rowHere = true
+            // Bold blocks: every widget gets the next colour of the palette.
+            if (theme.palette.isNotEmpty()) { card.color = theme.palette[index % theme.palette.size]; card.alpha = 255 }
+            index++
+            val corner = min(r.width(), r.height()) * 0.08f
+            if (theme.cardAll && (w == Widget.CLOCK || w == Widget.SPEED)) canvas.drawRoundRect(r, corner, corner, card)
             when (w) {
                 Widget.CLOCK -> {
                     val u = r.height() / 3.9f * k
@@ -294,7 +355,10 @@ class DashboardView(context: Context) : View(context) {
                 Widget.PLAYER -> drawPlayer(canvas, r, min(r.height() / 3.2f, r.width() / 9f) * k)
                 Widget.WEATHER2 -> drawWeather2(canvas, r, min(r.height() / 2.6f, r.width() / 4.6f) * k)
             }
+            if (theme.strokeWidth > 0f && w != Widget.DOCK) canvas.drawRoundRect(r, corner, corner, strokePaint)
         }
+        rowOnPage = rowHere
+        if (pages > 1) drawPageControls(canvas, a, shownPage, pages)
         // Without the shortcut bar the ⚙ button still sits in the bottom corner.
         if (!dockShown) {
             val s = min(a.width(), a.height()) * 0.1f
@@ -308,6 +372,42 @@ class DashboardView(context: Context) : View(context) {
             canvas.drawRoundRect(grid, s * 0.25f, s * 0.25f, card)
             drawQuick(canvas, grid)
         }
+    }
+
+    /** Dots for the pages along the bottom, and ◀ ▶ at the sides when buttons are switched on. */
+    private fun drawPageControls(canvas: Canvas, a: RectF, current: Int, pages: Int) {
+        val s = min(a.width(), a.height())
+        val dot = s * 0.009f
+        val gap = dot * 3.2f
+        val y = a.bottom - dot * 2.6f
+        var x = a.centerX() - (pages - 1) * gap / 2
+        for (i in 0 until pages) {
+            dotPaint.color = if (i == current) ACCENT else theme.dim
+            dotPaint.alpha = if (i == current) 255 else 170
+            canvas.drawCircle(x, y, if (i == current) dot * 1.35f else dot, dotPaint)
+            x += gap
+        }
+        if (!Look.pageButtons(context) || preview && editPage == null) return
+        val b = s * 0.075f * Look.buttonScale(context)
+        val cy = a.centerY()
+        pagePrevRect.set(a.left + b * 0.15f, cy - b / 2, a.left + b * 0.15f + b * 0.7f, cy + b / 2)
+        pageNextRect.set(a.right - b * 0.15f - b * 0.7f, cy - b / 2, a.right - b * 0.15f, cy + b / 2)
+        dotPaint.color = Color.argb(150, 0, 0, 0)
+        for ((rect, dir) in listOf(pagePrevRect to -1, pageNextRect to 1)) {
+            canvas.drawRoundRect(rect, b * 0.35f, b * 0.35f, dotPaint)
+            val p = android.graphics.Path()
+            val cx = rect.centerX()
+            val h = rect.height() * 0.18f
+            p.moveTo(cx - dir * h * 0.6f, cy - h)
+            p.lineTo(cx + dir * h * 0.6f, cy)
+            p.lineTo(cx - dir * h * 0.6f, cy + h)
+            strokeArrow.strokeWidth = h * 0.35f
+            canvas.drawPath(p, strokeArrow)
+        }
+    }
+
+    private val strokeArrow = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.WHITE; style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND; strokeJoin = Paint.Join.ROUND
     }
 
     /** Mic, radio, maps and web as four small buttons in a 2×2 square. */
@@ -1150,8 +1250,43 @@ class DashboardView(context: Context) : View(context) {
         }
         private val live = WeakHashMap<DashboardView, Unit>()
 
-        /** Scrolls the radio row, used for Android Auto's drag gesture. */
+        /** The home page showing on the car (4.15). */
+        var page = 0
+
+        /** Whether the page on the car has a radio row, which then takes sideways drags. */
+        var rowOnPage = false
+        private var swipeSum = 0f
+        private var swipeAt = 0L
+        private var turnedAt = 0L
+
+        /** Next (+1) or previous (-1) home page, wrapping round. */
+        fun turnPage(context: Context, dir: Int) {
+            val n = DashLayout.pageCount(context)
+            if (n <= 1) return
+            page = ((page + dir) % n + n) % n
+            turnedAt = System.currentTimeMillis()
+            live.keys.toList().forEach { it.postInvalidate() }
+        }
+
+        /**
+         * Android Auto's drag gesture. Android Auto doesn't say where the finger is, so a page
+         * with a radio row scrolls the row; any other page turns when the drag is long enough.
+         */
         fun scrollRow(dx: Float) {
+            val ctx = live.keys.firstOrNull()?.context
+            if (!rowOnPage && ctx != null && Look.swipePages(ctx) && DashLayout.pageCount(ctx) > 1) {
+                val now = System.currentTimeMillis()
+                if (now - swipeAt > 400) swipeSum = 0f
+                swipeAt = now
+                swipeSum += dx
+                val w = live.keys.first().width.coerceAtLeast(1)
+                // One page per drag: a new turn needs a pause of half a second after the last.
+                if (now - turnedAt > 500 && kotlin.math.abs(swipeSum) > w * 0.18f) {
+                    turnPage(ctx, if (swipeSum > 0) 1 else -1)
+                    swipeSum = 0f
+                }
+                return
+            }
             rowScroll = maxOf(0f, rowScroll + dx)
             live.keys.toList().forEach { it.postInvalidate() }
         }
