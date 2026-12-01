@@ -68,6 +68,7 @@ class MainActivity : AppCompatActivity() {
             it.addView(buttonRow(
                 smallButton("Edit layout", accent) { startActivity(Intent(this, LayoutEditorActivity::class.java)) },
                 smallButton("Background") { chooseBackground() },
+                smallButton("Car menu") { startActivity(Intent(this, CarMenuActivity::class.java)) },
             ))
             // Car settings: welcome tone, size of the car screen's buttons, card beside the map.
             it.addView(buttonRow(

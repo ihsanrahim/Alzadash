@@ -12,6 +12,12 @@ A custom Android Auto dashboard for the Perodua Alza AV 2022 (factory player wit
   Widget styles: Auto (light by day, dark from 7 pm), Light, Dark, Glass, Cluster, Bold blocks, Outline.
   One text size for the whole home screen, and a background of your photo, the blurred album art, or plain.
   All set in the phone's widget editor (Dashboard → Edit widgets → Screen).
+- **More widgets** (4.16): hourly forecast, alerts (MET Malaysia warnings and nearby earthquakes), Qibla compass,
+  fuel prices with the weekly change (data.gov.my), exchange rates (Bank Negara), Hijri date, a Navigation button,
+  YouTube, speed gauge and a mini radio. Add them from Edit widgets → + Add widget.
+- **Car menu and floating button** (4.17): a see-through button in the corner you choose opens a menu of big
+  buttons (Home, YouTube, Lyrics, Prayer, Custom page, Browse, TV, Radio, Parking, and optional Notes, News, Go,
+  Phone screen, Voice, Settings). Order, on/off and colours are set in the phone app → Car menu.
 
 Voice commands: "play radio", "play <station name>", "stop radio", "navigate to <place>" (add "with Waze" for Waze), "go home", "open Waze", "open Maps", "video", "dashboard", "reset trip".
 

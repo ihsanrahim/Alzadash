@@ -36,6 +36,8 @@ class DashScreen(carContext: CarContext, private val surface: CarSurface) : Scre
                     surface.openMirror()
                     invalidate()
                 }
+                "youtube" -> browse("https://m.youtube.com/")
+                else -> if (kind.startsWith("say:")) say(kind.removePrefix("say:"))
             }
         }
         surface.onLinkOpened = { invalidate() }

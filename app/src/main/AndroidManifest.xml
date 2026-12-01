@@ -65,6 +65,7 @@
         <activity android:name=".phone.AppsActivity" android:label="@string/all_apps" />
         <activity android:name=".phone.StationsActivity" android:label="@string/stations" />
         <activity android:name=".phone.LayoutEditorActivity" android:label="Dashboard layout" />
+        <activity android:name=".phone.CarMenuActivity" android:label="Car menu &amp; button" />
         <activity
             android:name=".mirror.MirrorStartActivity"
             android:exported="false"

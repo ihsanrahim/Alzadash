@@ -159,6 +159,8 @@ class DashboardView(context: Context) : View(context) {
     }
 
     private fun tap(x: Float, y: Float) {
+        if (menu.tap(x, y)) return
+        if (fullPage != null) { pages.tap(x, y); invalidate(); return }
         if (newsOpen) {
             when (val a = newsPage.tap(x, y)) {
                 is NewsPage.Action.Close -> showNews(false)
@@ -251,9 +253,37 @@ class DashboardView(context: Context) : View(context) {
         }
     }
 
+    private val menu = MenuOverlay(this)
+    internal val pages = FullPages(this)
+
     override fun onDraw(canvas: Canvas) {
+        drawContent(canvas)
+        val full = RectF(if (visibleArea.isEmpty) Rect(0, 0, width, height) else visibleArea)
+        menu.draw(canvas, panel ?: full)
+    }
+
+    /** Opens what a car-menu item points to (4.17). */
+    internal fun openMenuItem(item: com.alzadash.core.CarMenu.Item) {
+        when (item.action) {
+            "home" -> { showLyrics(false); showNews(false); openPage(null); page = 0 }
+            "lyrics" -> if (NowPlaying.read(context) ?: NowPlaying.readAny(context) != null) { openPage(null); showLyrics(true) } else onQuick("say:Nothing is playing")
+            "news" -> { openPage(null); showNews(true) }
+            "settings" -> onSettingsTap()
+            in FullPages.KINDS -> { showLyrics(false); showNews(false); openPage(item.action) }
+            else -> onQuick(item.action)
+        }
+        invalidate()
+    }
+
+    private fun drawContent(canvas: Canvas) {
         applyTheme()
         drawBackdrop(canvas)
+        fullPage?.let { k ->
+            if (!preview) {
+                pages.draw(canvas, panel ?: RectF(if (visibleArea.isEmpty) Rect(0, 0, width, height) else visibleArea), k)
+                return
+            }
+        }
         pagePrevRect.setEmpty()
         pageNextRect.setEmpty()
         rowRect.setEmpty()
@@ -1266,6 +1296,19 @@ class DashboardView(context: Context) : View(context) {
             live.keys.toList().forEach { it.postInvalidate() }
         }
         private val live = WeakHashMap<DashboardView, Unit>()
+
+        /** True while the car menu is open (4.17). */
+        var menuOpen = false
+
+        /** The full-screen car page showing instead of the home pages, e.g. "prayer", or null. */
+        var fullPage: String? = null
+            private set
+
+        fun openPage(kind: String?) {
+            fullPage = kind
+            menuOpen = false
+            live.keys.toList().forEach { it.postInvalidate() }
+        }
 
         /** The home page showing on the car (4.15). */
         var page = 0

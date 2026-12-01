@@ -100,6 +100,28 @@ class DashShotTest {
         news.forEach { assertTrue(DashLayout.onPage(ctx, it, 1)) }
     }
 
+    @Test fun carMenuOrderAndPicture() {
+        val m = com.alzadash.core.CarMenu
+        ctx.getSharedPreferences("alzadash", Context.MODE_PRIVATE).edit().remove("menu_order").apply()
+        val first = m.order(ctx)
+        assertEquals(com.alzadash.core.CarMenu.Item.HOME, first[0])
+        m.move(ctx, com.alzadash.core.CarMenu.Item.TV, -10)
+        assertEquals(com.alzadash.core.CarMenu.Item.TV, m.order(ctx)[0])
+        // An order saved before an item existed still lists every item.
+        ctx.getSharedPreferences("alzadash", Context.MODE_PRIVATE).edit().putString("menu_order", "PRAYER,HOME").apply()
+        assertEquals(com.alzadash.core.CarMenu.Item.values().size, m.order(ctx).size)
+        assertEquals(com.alzadash.core.CarMenu.Item.PRAYER, m.order(ctx)[0])
+        m.setOn(ctx, com.alzadash.core.CarMenu.Item.NEWS, true)
+        assertTrue(com.alzadash.core.CarMenu.Item.NEWS in m.shown(ctx))
+        for (corner in listOf("Bottom left", "Top right")) {
+            m.setCorner(ctx, corner)
+            DashboardView.menuOpen = true
+            shot("menu_" + corner.replace(' ', '_'), 0)
+        }
+        DashboardView.menuOpen = false
+        shot("fab_closed", 0)
+    }
+
     @Test fun turningWrapsRound() {
         DashLayout.addPage(ctx)
         DashLayout.addPage(ctx)
