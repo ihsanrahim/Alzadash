@@ -373,6 +373,16 @@ class LayoutEditorActivity : AppCompatActivity() {
             Widget.RADAR -> panel.addView(note("Rain radar from RainViewer on an OpenStreetMap map, around where the car is. Updates every 10 minutes."))
             Widget.AIR -> panel.addView(note("US air-quality index and PM2.5 from Open-Meteo, plus UV, humidity and wind."))
             Widget.PLAYER -> panel.addView(note("Album art and controls for Spotify, YouTube Music or any music app. Needs Song access (phone app > Setup)."))
+            Widget.FORECAST -> panel.addView(note("The next hours: temperature, sky and chance of rain, from Open-Meteo. Wider = more hours."))
+            Widget.ALERTS -> panel.addView(note("MET Malaysia weather warnings (data.gov.my) and magnitude 4.5+ earthquakes within 1,500 km in the last week (USGS). Checked every 15 minutes."))
+            Widget.QIBLA -> panel.addView(note("Direction of the Kaaba from where the car is. Parked, north is up; driving, the dial turns so up is where the car points. A rough guide only, not for setting a prayer mat."))
+            Widget.FUEL -> panel.addView(note("This week's RON95, RON97 and diesel pump prices and the change from last week, from data.gov.my. Prices change on Wednesdays."))
+            Widget.FX -> panel.addView(note("Ringgit for one unit of each currency, from Bank Negara Malaysia's noon rates: USD, SGD, EUR, GBP, SAR, JPY."))
+            Widget.HIJRI_DATE -> panel.addView(note("Today's Hijri date (Umm al-Qura). Malaysia's official date can differ by a day."))
+            Widget.NAV -> panel.addView(note("A big button that opens the route choices: Google Maps, Waze, or drive home."))
+            Widget.YOUTUBE -> panel.addView(note("Opens YouTube in the car browser. As with all video, the picture shows only while the car is stopped; sound carries on."))
+            Widget.GAUGE -> panel.addView(note("Speed as a dial, from the car when it shares its speed, otherwise GPS. Amber above 90, red above 110 km/h."))
+            Widget.MINI_RADIO -> panel.addView(note("The station playing, with ▶/⏸ and next. Stations come from Radio stations in the phone app."))
             else -> panel.addView(note("Nothing else to set for this widget. Use Size and Style."))
         }
     }

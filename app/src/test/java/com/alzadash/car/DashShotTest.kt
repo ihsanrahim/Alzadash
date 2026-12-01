@@ -88,6 +88,18 @@ class DashShotTest {
         assertTrue(DashLayout.onPage(ctx, Widget.CLOCK, 0))
     }
 
+    @Test fun newWidgetsDraw() {
+        val news = listOf(Widget.FORECAST, Widget.ALERTS, Widget.QIBLA, Widget.FUEL, Widget.FX, Widget.HIJRI_DATE,
+            Widget.NAV, Widget.YOUTUBE, Widget.GAUGE, Widget.MINI_RADIO)
+        DashLayout.addPage(ctx)
+        news.forEach { DashLayout.setHidden(ctx, it, false); DashLayout.setPage(ctx, it, 1) }
+        for (s in listOf("Dark", "Light")) {
+            Look.setCardStyle(ctx, s)
+            shot("widgets416_$s", 1)
+        }
+        news.forEach { assertTrue(DashLayout.onPage(ctx, it, 1)) }
+    }
+
     @Test fun turningWrapsRound() {
         DashLayout.addPage(ctx)
         DashLayout.addPage(ctx)

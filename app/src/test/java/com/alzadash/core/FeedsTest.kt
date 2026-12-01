@@ -1,0 +1,92 @@
+package com.alzadash.core
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+/** The 4.16 feed parsers, on samples shaped like each service's published answers. */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34])
+class FeedsTest {
+    @Test fun hours() {
+        val h = Feeds.parseHours("""{"hourly":{"time":["2026-12-01T09:00","2026-12-01T10:00"],
+            "temperature_2m":[26.4,27.9],"weather_code":[2,61],"precipitation_probability":[10,70]}}""")
+        assertEquals(2, h.size)
+        assertEquals(10, h[1].hour)
+        assertEquals(61, h[1].code)
+        assertEquals(70, h[1].rainPct)
+    }
+
+    @Test fun fuelLevelAndWeeklyChange() {
+        val f = Feeds.parseFuel("""[
+            {"date":"2026-11-26","series_type":"change_weekly","ron95":0.0,"ron97":-0.05,"diesel":0.02},
+            {"date":"2026-11-26","series_type":"level","ron95":1.99,"ron97":3.75,"diesel":4.47},
+            {"date":"2026-11-19","series_type":"level","ron95":1.99,"ron97":3.80,"diesel":4.45}]""")
+        assertNotNull(f)
+        assertEquals("2026-11-26", f!!.date)
+        assertEquals(3.75, f.ron97, 1e-9)
+        assertEquals(-0.05, f.d97, 1e-9)
+        assertEquals(0.02, f.dDiesel, 1e-9)
+    }
+
+    @Test fun fuelWithoutChangeRows() {
+        val f = Feeds.parseFuel("""{"data":[{"date":"2026-11-26","series_type":"level","ron95":1.99,"ron97":3.75,"diesel":4.47}]}""")
+        assertEquals(0.0, f!!.d95, 1e-9)
+    }
+
+    @Test fun fxPicksMiddleRateAndOrder() {
+        val x = Feeds.parseFx("""{"data":[
+            {"currency_code":"EUR","unit":1,"rate":{"date":"2026-12-01","buying_rate":4.49,"selling_rate":4.51,"middle_rate":null}},
+            {"currency_code":"USD","unit":1,"rate":{"date":"2026-12-01","buying_rate":4.12,"selling_rate":4.13,"middle_rate":4.1215}},
+            {"currency_code":"JPY","unit":100,"rate":{"middle_rate":2.75}},
+            {"currency_code":"XYZ","unit":1,"rate":{"middle_rate":9.0}}],"meta":{}}""")
+        assertEquals(listOf("USD", "EUR", "JPY"), x.map { it.code })
+        assertEquals(4.1215, x[0].rm, 1e-9)
+        assertEquals(4.50, x[1].rm, 1e-9)
+        assertEquals(100, x[2].unit)
+    }
+
+    @Test fun warningsSkipExpired() {
+        val a = Feeds.parseWarnings("""[
+            {"warning_issue":{"issued":"2026-12-01T08:00:00","title_en":"Thunderstorm warning"},"valid_from":"2026-12-01T08:00:00","valid_to":"2099-12-01T12:00:00","heading_en":"Thunderstorms","text_en":"Selangor, Kuala Lumpur"},
+            {"warning_issue":{"issued":"2020-01-01T08:00:00","title_en":"Old"},"valid_to":"2020-01-01T12:00:00","text_en":"x"}]""")
+        assertEquals(1, a.size)
+        assertEquals("Thunderstorm warning", a[0].title)
+        assertEquals("MET Malaysia", a[0].source)
+    }
+
+    @Test fun quakesOnlyNearby() {
+        val q = Feeds.parseQuakes("""{"features":[
+            {"properties":{"mag":5.2,"place":"Southern Sumatra","time":1764500000000},"geometry":{"coordinates":[101.0,-1.0,10]}},
+            {"properties":{"mag":6.0,"place":"Chile","time":1764400000000},"geometry":{"coordinates":[-70.0,-30.0,10]}}]}""", 2.93, 101.69)
+        assertEquals(1, q.size)
+        assertTrue(q[0].title.contains("5.2"))
+    }
+
+    @Test fun qiblaFromPutrajaya() {
+        // Published Qibla for Putrajaya is about 292–293° (WNW).
+        val b = Feeds.qiblaBearing(2.9264, 101.6964)
+        assertTrue("bearing $b", b in 291.0..294.5)
+        assertEquals("W", Feeds.compassWord(280.0))
+        assertEquals("NW", Feeds.compassWord(293.0))
+        val km = Feeds.qiblaKm(2.9264, 101.6964)
+        assertTrue("km $km", km in 6900.0..7100.0)
+    }
+
+    @Test fun newWidgetsStayHiddenForSavedLayouts() {
+        val ctx = org.robolectric.RuntimeEnvironment.getApplication()
+        DashLayout.reset(ctx)
+        // A layout saved by 4.15: a dash_hidden list without the 4.16 widgets and no dash_known.
+        ctx.getSharedPreferences("alzadash", android.content.Context.MODE_PRIVATE).edit()
+            .putString("dash_hidden", "CALENDAR").apply()
+        assertTrue(!DashLayout.shown(ctx, Widget.QIBLA))
+        assertTrue(DashLayout.shown(ctx, Widget.AIR))
+        DashLayout.setHidden(ctx, Widget.QIBLA, false)
+        assertTrue(DashLayout.shown(ctx, Widget.QIBLA))
+        assertTrue(!DashLayout.shown(ctx, Widget.FUEL))
+    }
+}

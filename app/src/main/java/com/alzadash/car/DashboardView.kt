@@ -48,14 +48,14 @@ class DashboardView(context: Context) : View(context) {
             invalidate()
         }
 
-    private val text = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE }
-    private val dim = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = DIM }
-    private val accent = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = ACCENT }
-    private val warm = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = WARM }
-    private val card = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = CARD; alpha = 215 }
+    internal val text = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE }
+    internal val dim = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = DIM }
+    internal val accent = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = ACCENT }
+    internal val warm = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = WARM }
+    internal val card = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = CARD; alpha = 215 }
     private val bar = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = ACCENT }
-    private val bold = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-    private val light = Typeface.create("sans-serif-light", Typeface.NORMAL)
+    internal val bold = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+    internal val light = Typeface.create("sans-serif-light", Typeface.NORMAL)
 
     private val prevRect = RectF()
     private val nextRect = RectF()
@@ -177,6 +177,7 @@ class DashboardView(context: Context) : View(context) {
             }
             return
         }
+        extra.taps.firstOrNull { it.first.contains(x, y) }?.let { it.second(); return }
         if (pagePrevRect.contains(x, y)) { turnPage(context, -1); return }
         if (pageNextRect.contains(x, y)) { turnPage(context, 1); return }
         playerRects.firstOrNull { it.first.contains(x, y) }?.let { NowPlaying.control(context, it.second); postInvalidateDelayed(300); return }
@@ -202,6 +203,8 @@ class DashboardView(context: Context) : View(context) {
             field = value
             invalidate()
         }
+
+    private val extra = ExtraWidgets(this)
 
     /** In the phone editor: the page being edited. On the car this is null and [page] is used. */
     var editPage: Int? = null
@@ -258,6 +261,7 @@ class DashboardView(context: Context) : View(context) {
         settingsRect.setEmpty()
         quickRects.clear()
         playerRects.clear()
+        extra.taps.clear()
         mirrorRect.setEmpty()
         prevRect.setEmpty()
         nextRect.setEmpty()
@@ -302,6 +306,9 @@ class DashboardView(context: Context) : View(context) {
         val homeK = Look.homeTextScale(context)
         var rowHere = false
         var index = 0
+        // 4.16 feeds: only the ones a widget on this page needs.
+        fun here(w: Widget) = DashLayout.onPage(context, w, shownPage)
+        if (!preview || editPage != null) com.alzadash.core.Feeds.refreshIfStale(lat, lng, here(Widget.FORECAST), here(Widget.FUEL), here(Widget.FX), here(Widget.ALERTS))
         // Each widget sits where the phone's layout editor put it, its text sized to its box.
         for (w in Widget.values()) {
             if (!DashLayout.onPage(context, w, shownPage)) continue
@@ -354,6 +361,16 @@ class DashboardView(context: Context) : View(context) {
                 Widget.RADAR -> drawRadar(canvas, r, min(r.height(), r.width()) / 4.5f * k, lat, lng)
                 Widget.PLAYER -> drawPlayer(canvas, r, min(r.height() / 3.2f, r.width() / 9f) * k)
                 Widget.WEATHER2 -> drawWeather2(canvas, r, min(r.height() / 2.6f, r.width() / 4.6f) * k)
+                Widget.FORECAST -> extra.forecast(canvas, r, min(r.height() / 4.6f, r.width() / 12f) * k)
+                Widget.ALERTS -> extra.alerts(canvas, r, min(r.height() / 3.4f, r.width() / 9f) * k)
+                Widget.QIBLA -> extra.qibla(canvas, r, min(r.height() / 5f, r.width() / 6f) * k, lat, lng)
+                Widget.FUEL -> extra.fuel(canvas, r, min(r.height() / 4.6f, r.width() / 8f) * k)
+                Widget.FX -> extra.fx(canvas, r, min(r.height() / 5.5f, r.width() / 8f) * k)
+                Widget.HIJRI_DATE -> extra.hijri(canvas, r, min(r.height() / 3.6f, r.width() / 7f) * k)
+                Widget.NAV -> extra.nav(canvas, r, min(r.height() / 2.6f, r.width() / 9f) * k)
+                Widget.YOUTUBE -> extra.youtube(canvas, r, min(r.height() / 2.4f, r.width() / 9f) * k)
+                Widget.GAUGE -> extra.gauge(canvas, r, min(r.height(), r.width()) / 4f * k)
+                Widget.MINI_RADIO -> extra.miniRadio(canvas, r, min(r.height() / 2.4f, r.width() / 10f) * k)
             }
             if (theme.strokeWidth > 0f && w != Widget.DOCK) canvas.drawRoundRect(r, corner, corner, strokePaint)
         }

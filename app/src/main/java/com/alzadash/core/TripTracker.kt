@@ -111,6 +111,8 @@ object TripTracker {
             tripMeters += prev.distanceTo(loc)
             movingMs += (loc.time - prev.time).coerceIn(0, 5_000)
         }
+        // 4.16: which way the car points, for the Qibla widget; only trusted while moving.
+        if (loc.hasBearing() && gpsKmh >= 8f) heading = loc.bearing
         last = loc
         updateStill()
         val now = SystemClock.elapsedRealtime()
@@ -120,6 +122,11 @@ object TripTracker {
             prefs?.lastLng = loc.longitude
         }
     }
+
+    /** Last direction of travel in degrees from north, or null before the car has moved. */
+    @Volatile
+    var heading: Float? = null
+        private set
 
     fun onCarSpeed(metersPerSecond: Float) {
         carKmh = metersPerSecond * 3.6f

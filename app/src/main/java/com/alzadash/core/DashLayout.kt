@@ -19,6 +19,17 @@ enum class Widget(val label: String, val feature: Feature?) {
     RADAR("Rain radar", null),
     PLAYER("Music player", null),
     WEATHER2("Weather (detail)", null),
+    // 4.16
+    FORECAST("Forecast (hourly)", null),
+    ALERTS("Alerts", null),
+    QIBLA("Qibla", null),
+    FUEL("Fuel prices", null),
+    FX("Exchange rates", null),
+    HIJRI_DATE("Hijri date", null),
+    NAV("Navigation", null),
+    YOUTUBE("YouTube", null),
+    GAUGE("Speed gauge", null),
+    MINI_RADIO("Mini radio", null),
 }
 
 /** How a widget's text is drawn: [scale] 0.5–2.0, [align] 0 left, 1 centre, 2 right. */
@@ -47,10 +58,22 @@ object DashLayout {
         Widget.RADAR to g(11.4f, 0.5f, 14.1f, 2.5f),
         Widget.PLAYER to g(0.5f, 6.45f, 9.0f, 9.5f),
         Widget.WEATHER2 to g(11.4f, 2.8f, 14.1f, 4.55f),
+        Widget.FORECAST to g(7.3f, 0.5f, 14.1f, 3.5f),
+        Widget.ALERTS to g(7.3f, 3.6f, 12.0f, 6.2f),
+        Widget.QIBLA to g(0.5f, 0.5f, 5.0f, 4.0f),
+        Widget.FUEL to g(0.5f, 6.4f, 5.0f, 9.5f),
+        Widget.FX to g(12.2f, 3.6f, 16.5f, 7.6f),
+        Widget.HIJRI_DATE to g(12.2f, 0.5f, 16.5f, 3.5f),
+        Widget.NAV to g(12.2f, 7.8f, 16.5f, 9.5f),
+        Widget.YOUTUBE to g(7.3f, 7.8f, 12.0f, 9.5f),
+        Widget.GAUGE to g(5.2f, 6.4f, 7.2f, 9.5f),
+        Widget.MINI_RADIO to g(0.5f, 4.2f, 7.2f, 6.2f),
     )
 
     /** Hidden until added in the editor. */
-    private val NEW_WIDGETS = setOf(Widget.CALENDAR, Widget.AIR, Widget.RADAR, Widget.PLAYER, Widget.WEATHER2)
+    private val NEW_WIDGETS = setOf(Widget.CALENDAR, Widget.AIR, Widget.RADAR, Widget.PLAYER, Widget.WEATHER2,
+        Widget.FORECAST, Widget.ALERTS, Widget.QIBLA, Widget.FUEL, Widget.FX, Widget.HIJRI_DATE, Widget.NAV,
+        Widget.YOUTUBE, Widget.GAUGE, Widget.MINI_RADIO)
 
     private var lastRaw: String? = "unset"
     private var cached: Map<Widget, RectF> = DEFAULTS
@@ -81,7 +104,7 @@ object DashLayout {
         sp(context).edit().putString("dash_layout", o.toString()).apply()
     }
 
-    fun reset(context: Context) = sp(context).edit().remove("dash_layout").remove("dash_hidden").remove("widget_style")
+    fun reset(context: Context) = sp(context).edit().remove("dash_layout").remove("dash_hidden").remove("dash_known").remove("widget_style")
         .remove("dash_pages").remove("dash_page_of").apply()
 
     // ---- Pages (4.15): each widget sits on one page of the car's home screen ----
@@ -130,15 +153,29 @@ object DashLayout {
 
     // ---- Which widgets are shown ----
 
+    /**
+     * "dash_hidden" lists what the editor took off; "dash_known" lists every widget that existed
+     * when it was saved. A widget added in a later version isn't in "dash_known", so it stays
+     * hidden for people with a saved layout until they add it.
+     */
     fun hidden(context: Context): Set<Widget> {
-        val raw = sp(context).getString("dash_hidden", null) ?: return NEW_WIDGETS
-        return raw.split(',').mapNotNull { n -> Widget.values().firstOrNull { it.name == n } }.toSet()
+        val p = sp(context)
+        val raw = p.getString("dash_hidden", null) ?: return NEW_WIDGETS
+        val hid = raw.split(',').mapNotNull { n -> Widget.values().firstOrNull { it.name == n } }.toMutableSet()
+        val known = p.getString("dash_known", null)?.split(',')?.toSet() ?: PRE_416
+        Widget.values().forEach { if (it.name !in known && it in NEW_WIDGETS) hid += it }
+        return hid
     }
+
+    /** Widgets that existed before "dash_known" was saved (4.15 and earlier). */
+    private val PRE_416 = setOf("CLOCK", "SPEED", "PRAYER", "WEATHER", "NEWS", "RADIO_ROW", "NOW_PLAYING", "DOCK",
+        "CALENDAR", "AIR", "RADAR", "PLAYER", "WEATHER2")
 
     fun setHidden(context: Context, w: Widget, hide: Boolean) {
         val set = hidden(context).toMutableSet()
         if (hide) set += w else set -= w
-        sp(context).edit().putString("dash_hidden", set.joinToString(",") { it.name }).apply()
+        sp(context).edit().putString("dash_hidden", set.joinToString(",") { it.name })
+            .putString("dash_known", Widget.values().joinToString(",") { it.name }).apply()
         if (!hide && w.feature != null) Features.set(context, w.feature, true)
     }
 
@@ -183,6 +220,7 @@ object DashLayout {
         all.put(name, JSONObject()
             .put("layout", p.getString("dash_layout", null) ?: "")
             .put("hidden", p.getString("dash_hidden", null) ?: hidden(context).joinToString(",") { it.name })
+            .put("known", p.getString("dash_known", null) ?: Widget.values().joinToString(",") { it.name })
             .put("style", p.getString("widget_style", null) ?: "")
             .put("pages", pageCount(context))
             .put("pageOf", p.getString("dash_page_of", null) ?: ""))
@@ -196,6 +234,7 @@ object DashLayout {
         fun put(key: String, v: String) { if (v.isEmpty()) e.remove(key) else e.putString(key, v) }
         put("dash_layout", one.optString("layout"))
         e.putString("dash_hidden", one.optString("hidden"))
+        put("dash_known", one.optString("known"))
         put("widget_style", one.optString("style"))
         e.putInt("dash_pages", one.optInt("pages", 1))
         put("dash_page_of", one.optString("pageOf"))
