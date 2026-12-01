@@ -96,6 +96,48 @@ https://example.org/tv1/index.m3u8
         assertEquals("http://example.org/berita.m3u8", ch[1].url)
     }
 
+    @Test fun evChargersNearestFirst() {
+        val l = EvChargers.parse("""{"elements":[
+            {"type":"node","lat":3.20,"lon":101.70,"tags":{"amenity":"charging_station","name":"Far","socket:type2":"2"}},
+            {"type":"node","lat":2.93,"lon":101.70,"tags":{"amenity":"charging_station","operator":"ChargEV","socket:type2_combo":"1","socket:type2_combo:output":"60 kW","capacity":"2"}}]}""", 2.926, 101.696)
+        assertEquals(2, l.size)
+        assertEquals("ChargEV", l[0].name)
+        assertEquals(listOf("CCS2"), l[0].plugs)
+        assertEquals("60 kW", l[0].kw)
+        assertEquals(2, l[0].capacity)
+        assertTrue(l[0].km < l[1].km)
+    }
+
+    @Test fun notesOrderAndTicks() {
+        val ctx = org.robolectric.RuntimeEnvironment.getApplication()
+        Notes.all(ctx).forEach { Notes.remove(ctx, it.id) }
+        Notes.add(ctx, "Buy petrol")
+        Thread.sleep(2)
+        Notes.add(ctx, "Gate code 4412", task = false)
+        Thread.sleep(2)
+        Notes.add(ctx, "Pick up parcel")
+        val first = Notes.sorted(ctx).first { it.text == "Buy petrol" }
+        Notes.toggle(ctx, first.id)
+        val s = Notes.sorted(ctx).map { it.text }
+        assertEquals(listOf("Pick up parcel", "Gate code 4412", "Buy petrol"), s)
+        Notes.clearDone(ctx)
+        assertEquals(2, Notes.all(ctx).size)
+    }
+
+    @Test fun parkingSpotAndReminder() {
+        val ctx = org.robolectric.RuntimeEnvironment.getApplication()
+        Parking.clear(ctx)
+        val now = System.currentTimeMillis()
+        Parking.save(ctx, ParkingSpot(2.93, 101.69, now - 65 * 60_000, place = "Mall", level = "2", bay = "B14"))
+        val s = Parking.spot(ctx)!!
+        assertEquals("1h 05m", Parking.parkedFor(s, now))
+        assertTrue(Parking.describe(s).startsWith("Mall · Level 2 · Bay B14 · since"))
+        Parking.remindIn(ctx, 30)
+        assertTrue(Parking.spot(ctx)!!.remindAt > now)
+        Parking.clear(ctx)
+        assertEquals(null, Parking.spot(ctx))
+    }
+
     @Test fun newWidgetsStayHiddenForSavedLayouts() {
         val ctx = org.robolectric.RuntimeEnvironment.getApplication()
         DashLayout.reset(ctx)

@@ -66,6 +66,10 @@
         <activity android:name=".phone.StationsActivity" android:label="@string/stations" />
         <activity android:name=".phone.LayoutEditorActivity" android:label="Dashboard layout" />
         <activity android:name=".phone.CarMenuActivity" android:label="Car menu &amp; button" />
+        <activity android:name=".phone.ParkingActivity" android:label="Parking" android:exported="false" />
+        <activity android:name=".phone.NotesActivity" android:label="Notes &amp; tasks" />
+        <activity android:name=".phone.ShortcutsActivity" android:label="Shortcuts" />
+        <receiver android:name=".core.Parking$Reminder" android:exported="false" />
         <activity
             android:name=".mirror.MirrorStartActivity"
             android:exported="false"

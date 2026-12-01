@@ -123,7 +123,10 @@ class DashShotTest {
     }
 
     @Test fun fullPagesDraw() {
-        for (k in listOf("prayer", "radiopage", "tv")) {
+        com.alzadash.core.Notes.add(ctx, "Buy petrol")
+        com.alzadash.core.Notes.add(ctx, "Gate code 4412", task = false)
+        com.alzadash.core.Parking.save(ctx, com.alzadash.core.ParkingSpot(2.93, 101.69, System.currentTimeMillis() - 3_900_000, level = "2", bay = "B14"))
+        for (k in listOf("prayer", "radiopage", "tv", "parking", "notes", "custom")) {
             DashboardView.openPage(k)
             shot("page_$k", 0)
             assertEquals(k, DashboardView.fullPage)

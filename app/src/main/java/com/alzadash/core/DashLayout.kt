@@ -30,6 +30,8 @@ enum class Widget(val label: String, val feature: Feature?) {
     YOUTUBE("YouTube", null),
     GAUGE("Speed gauge", null),
     MINI_RADIO("Mini radio", null),
+    // 4.19
+    SHORTCUTS("Shortcuts", null),
 }
 
 /** How a widget's text is drawn: [scale] 0.5–2.0, [align] 0 left, 1 centre, 2 right. */
@@ -68,12 +70,13 @@ object DashLayout {
         Widget.YOUTUBE to g(7.3f, 7.8f, 12.0f, 9.5f),
         Widget.GAUGE to g(5.2f, 6.4f, 7.2f, 9.5f),
         Widget.MINI_RADIO to g(0.5f, 4.2f, 7.2f, 6.2f),
+        Widget.SHORTCUTS to g(7.3f, 6.4f, 14.1f, 9.5f),
     )
 
     /** Hidden until added in the editor. */
     private val NEW_WIDGETS = setOf(Widget.CALENDAR, Widget.AIR, Widget.RADAR, Widget.PLAYER, Widget.WEATHER2,
         Widget.FORECAST, Widget.ALERTS, Widget.QIBLA, Widget.FUEL, Widget.FX, Widget.HIJRI_DATE, Widget.NAV,
-        Widget.YOUTUBE, Widget.GAUGE, Widget.MINI_RADIO)
+        Widget.YOUTUBE, Widget.GAUGE, Widget.MINI_RADIO, Widget.SHORTCUTS)
 
     private var lastRaw: String? = "unset"
     private var cached: Map<Widget, RectF> = DEFAULTS

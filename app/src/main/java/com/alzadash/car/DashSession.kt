@@ -31,6 +31,8 @@ class DashSession : Session() {
         lifecycle.addObserver(object : DefaultLifecycleObserver {
             override fun onDestroy(owner: LifecycleOwner) {
                 detachCarSpeed()
+                // 4.19: Android Auto disconnected, so the car has probably been parked.
+                try { com.alzadash.core.Parking.onCarDisconnected(carContext) } catch (_: Exception) {}
                 surface?.release()
                 surface = null
                 TripTracker.stop()

@@ -46,6 +46,9 @@ class DashScreen(carContext: CarContext, private val surface: CarSurface) : Scre
                     invalidate()
                 } else if (kind.startsWith("radio:")) {
                     Prefs(carContext).stations.firstOrNull { it.name == kind.removePrefix("radio:") }?.let { playRadio(it) }
+                } else if (kind.startsWith("navto:")) {
+                    val (where, pkg) = kind.removePrefix("navto:").split('|', limit = 2).let { it[0] to it.getOrElse(1) { "" } }
+                    navigate(where, pkg.ifBlank { null })
                 } else if (kind.startsWith("say:")) say(kind.removePrefix("say:"))
             }
         }

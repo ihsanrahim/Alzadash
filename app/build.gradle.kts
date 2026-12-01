@@ -12,8 +12,8 @@ android {
         applicationId = (project.findProperty("appId") as String?) ?: "com.alzadash"
         minSdk = 26
         targetSdk = 36
-        versionCode = 22
-        versionName = "4.18"
+        versionCode = 23
+        versionName = "4.19"
     }
 
     // Release signing comes from GitHub Actions secrets (see README). Without them the

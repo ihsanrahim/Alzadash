@@ -255,6 +255,7 @@ class DashboardView(context: Context) : View(context) {
 
     private val menu = MenuOverlay(this)
     internal val pages = FullPages(this)
+    internal val more = MorePages(this, pages)
 
     override fun onDraw(canvas: Canvas) {
         drawContent(canvas)
@@ -401,6 +402,7 @@ class DashboardView(context: Context) : View(context) {
                 Widget.YOUTUBE -> extra.youtube(canvas, r, min(r.height() / 2.4f, r.width() / 9f) * k)
                 Widget.GAUGE -> extra.gauge(canvas, r, min(r.height(), r.width()) / 4f * k)
                 Widget.MINI_RADIO -> extra.miniRadio(canvas, r, min(r.height() / 2.4f, r.width() / 10f) * k)
+                Widget.SHORTCUTS -> more.shortcuts(canvas, r, min(r.height() / 4.5f, r.width() / 10f) * k)
             }
             if (theme.strokeWidth > 0f && w != Widget.DOCK) canvas.drawRoundRect(r, corner, corner, strokePaint)
         }
@@ -1013,7 +1015,7 @@ class DashboardView(context: Context) : View(context) {
 
 
     /** Next events from the phone's calendar: day, time and title. */
-    private fun drawCalendar(c: Canvas, r: RectF, u: Float) {
+    internal fun drawCalendar(c: Canvas, r: RectF, u: Float) {
         c.drawRoundRect(r, u * 0.4f, u * 0.4f, card)
         val x = r.left + u * 0.4f
         val w = r.width() - u * 0.8f
@@ -1054,7 +1056,7 @@ class DashboardView(context: Context) : View(context) {
     }
 
     /** US AQI with its colour band, PM2.5, UV, humidity and wind. */
-    private fun drawAir(c: Canvas, r: RectF, u: Float) {
+    internal fun drawAir(c: Canvas, r: RectF, u: Float) {
         c.drawRoundRect(r, u * 0.4f, u * 0.4f, card)
         val cx = r.centerX()
         dim.textSize = u * 0.4f
@@ -1103,7 +1105,7 @@ class DashboardView(context: Context) : View(context) {
     private fun center(c: Canvas, s: String, cx: Float, y: Float, p: Paint) = c.drawText(s, cx - p.measureText(s) / 2, y, p)
 
     /** Live rain radar around the car on a small map. */
-    private fun drawRadar(c: Canvas, r: RectF, u: Float, lat: Double, lng: Double) {
+    internal fun drawRadar(c: Canvas, r: RectF, u: Float, lat: Double, lng: Double) {
         c.drawRoundRect(r, u * 0.3f, u * 0.3f, card)
         com.alzadash.core.Radar.refresh(lat, lng)
         val img = com.alzadash.core.Radar.image
@@ -1190,7 +1192,7 @@ class DashboardView(context: Context) : View(context) {
         playerRects += next to 1
     }
 
-    private fun drawWeather2(c: Canvas, r: RectF, u: Float) {
+    internal fun drawWeather2(c: Canvas, r: RectF, u: Float) {
         c.drawRoundRect(r, u * 0.4f, u * 0.4f, card)
         val w = Weather.now
         val x = r.left + u * 0.4f

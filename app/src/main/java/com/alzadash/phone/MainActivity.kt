@@ -71,6 +71,20 @@ class MainActivity : AppCompatActivity() {
                 smallButton("Car menu") { startActivity(Intent(this, CarMenuActivity::class.java)) },
             ))
             it.addView(buttonRow(
+                smallButton("Parking") { startActivity(Intent(this, ParkingActivity::class.java)) },
+                smallButton("Notes & tasks") { startActivity(Intent(this, NotesActivity::class.java)) },
+                smallButton("Shortcuts") { startActivity(Intent(this, ShortcutsActivity::class.java)) },
+            ))
+            it.addView(buttonRow(
+                smallButton("Custom page") {
+                    val sp = getSharedPreferences("alzadash", MODE_PRIVATE)
+                    val kinds = listOf("Weather", "Calendar", "Sports", "Rain radar", "EV charging")
+                    pick("Custom page on the car", kinds, sp.getString("custom_page", "Weather") ?: "Weather") { v ->
+                        sp.edit().putString("custom_page", v).apply()
+                        if (v == "Calendar" && !com.alzadash.core.CalendarEvents.allowed(this))
+                            requestPermissions(arrayOf(android.Manifest.permission.READ_CALENDAR), 7)
+                    }
+                },
                 smallButton("TV playlist") {
                     val box = EditText(this).apply {
                         hint = "M3U playlist link (blank = iptv-org list by country)"
